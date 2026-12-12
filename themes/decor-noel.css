@@ -1,0 +1,282 @@
+/* Le décor de Noël garde la même palette avant et après le passage au mode nuit. */
+body,
+body.night {
+  --bg: #214a40;
+  --surface: #173a32;
+  --ink: #fbf7eb;
+  --muted: #c6d9cd;
+  --line: #496b5e;
+  --accent: #f1ca8c;
+  --accent-soft: #31564a;
+  --danger: #ffc0b7;
+  --shadow: 0 0.16rem 0.6rem #0d292571;
+  --snow-flake-filter: saturate(0.35) brightness(1.24);
+  --snow-far-opacity: 0.42;
+  --snow-near-opacity: 0.50;
+  --snow-pile-light: 1;
+  --snow-pile-shadow: var(--snow-shadow);
+  --snow-shadow: #102a227d;
+  --veillee-star: var(--accent);
+  background:
+    url("flocons-filigrane.png") center top / 21rem auto repeat,
+    radial-gradient(ellipse at 50% 12%, #2b574b, transparent 68%),
+    linear-gradient(180deg, #214a40, #193c34);
+}
+
+.screen {
+  --noel-garland-width: min(96vw, 64rem);
+  --noel-garland-rise: min(0.1rem, calc(var(--noel-garland-width) / 520));
+  position: relative;
+  padding-top: calc(var(--noel-garland-width) * 218 / 1200 - var(--noel-garland-rise) - 0.15rem);
+}
+
+.noel-guirlande[hidden] {
+  display: block;
+  position: absolute;
+  inset: calc(-1 * var(--noel-garland-rise)) 0 auto;
+  width: var(--noel-garland-width);
+  aspect-ratio: 1200 / 218;
+  margin-inline: auto;
+  background: url("guirlande-noel-halos.png") center top / contain no-repeat;
+  pointer-events: none;
+}
+
+.noel-guirlande > span {
+  --eclat-x: 0%;
+  --eclat-y: 0%;
+  position: absolute;
+  inset: 0;
+  background: url("guirlande-eclats.png") var(--eclat-x) var(--eclat-y) / 400% 200% no-repeat;
+  mix-blend-mode: screen;
+  animation: noel-scintillement 16.8s ease-in-out infinite;
+  animation-delay: calc(var(--eclat-phase) * -2.1s);
+}
+
+/* Les huit vignettes de halos sont réparties sur deux rangées de quatre. */
+.noel-guirlande > span:nth-child(4n+2) { --eclat-x: 33.333333%; }
+.noel-guirlande > span:nth-child(4n+3) { --eclat-x: 66.666667%; }
+.noel-guirlande > span:nth-child(4n+4) { --eclat-x: 100%; }
+.noel-guirlande > span:nth-child(n+5) { --eclat-y: 100%; }
+
+@keyframes noel-scintillement {
+  0%, 11%, 100% { opacity: 0; }
+  2% { opacity: 0.15; }
+  4.5% { opacity: 0.79; }
+  7% { opacity: 0.27; }
+  8.5% { opacity: 0.47; }
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: calc(-1 * var(--snow-repeat)) -1rem 0;
+  z-index: 4;
+  pointer-events: none;
+  background-image: url("flocons.png");
+  background-size: var(--snow-repeat) var(--snow-repeat);
+  filter: var(--snow-flake-filter);
+  animation: noel-fall var(--snow-speed) linear infinite;
+}
+
+body::before {
+  --snow-repeat: 28rem;
+  --snow-speed: 31s;
+  --snow-drift: -0.75rem;
+  opacity: var(--snow-far-opacity);
+}
+
+body::after {
+  --snow-repeat: 40rem;
+  --snow-speed: 33s;
+  --snow-drift: 1rem;
+  opacity: var(--snow-near-opacity);
+  animation-delay: -12s;
+}
+
+@keyframes noel-fall {
+  30% { transform: translate(var(--snow-drift), calc(var(--snow-repeat) * 0.3)); }
+  70% { transform: translate(calc(-0.45 * var(--snow-drift)), calc(var(--snow-repeat) * 0.7)); }
+  100% { transform: translateY(var(--snow-repeat)); }
+}
+
+.brand-article { position: relative; }
+
+.brand-article::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -0.3em;
+  left: -0.55em;
+  width: 1.5em;
+  aspect-ratio: 128 / 96;
+  background: url("bonnet-noel.png") center / contain no-repeat;
+  transform: rotate(-10deg);
+  transform-origin: 60% 75%;
+  filter: drop-shadow(0 0.045em 0.032em #30231c50);
+  pointer-events: none;
+}
+
+.news .section-title > span:first-child,
+.infos .section-title,
+.weather,
+.info { position: relative; }
+
+.news .section-title > span:first-child::after,
+.infos .section-title::after {
+  content: "";
+  position: absolute;
+  background: var(--veillee-star);
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+  pointer-events: none;
+}
+
+.news .section-title > span:first-child::after {
+  top: 50%;
+  left: calc(100% + 0.85rem);
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+}
+
+.infos .section-title::after {
+  top: 50%;
+  right: 1.45rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  transform: translateY(-50%);
+}
+
+.noel-village[hidden] {
+  display: block;
+  position: relative;
+  grid-column: 2;
+  min-height: 4.25rem;
+  pointer-events: none;
+}
+
+/* Sur une rangée incomplète le village suit la hauteur de la dernière carte. */
+.infos-grid:has(> .info:nth-last-child(2):nth-child(odd)):not(:has(> .info.wide)) > .noel-village {
+  min-height: 0;
+}
+
+.noel-village-scene {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 700 / 230;
+  transform: translateX(-50%);
+  overflow: hidden;
+  background:
+    url("village-fond.png") center bottom / 94% auto no-repeat,
+    radial-gradient(ellipse, #b6c8cb88 12%, #b6c8cb33 62%, transparent 76%) center 98% / 100% 11% no-repeat;
+}
+
+.noel-traineau {
+  position: absolute;
+  bottom: 2.4%;
+  left: 0;
+  width: 42%;
+  aspect-ratio: 310 / 96;
+  transform: translateX(-110%);
+  animation: noel-traversee 60s linear 2s infinite;
+}
+
+.noel-traineau::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("attelage-galop.png") 0 0 / 800% 100% no-repeat;
+  animation: noel-galop 0.72s steps(8, jump-none) infinite;
+}
+
+@keyframes noel-traversee {
+  0% { transform: translateX(-110%); }
+  10.5%, 100% { transform: translateX(240%); }
+}
+
+@keyframes noel-galop {
+  to { background-position: 100% 0; }
+}
+
+:root[data-style="moderne"] .slide-body {
+  padding-block: 1.9rem 4.3rem;
+}
+
+.weather::before,
+.news-stage::before,
+.info::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -1.12rem;
+  left: 0.55rem;
+  width: 12.5rem;
+  aspect-ratio: 512 / 60;
+  background: url("amas-neige.png") center / 100% 100% no-repeat;
+  filter: brightness(var(--snow-pile-light)) drop-shadow(0 1px 1px var(--snow-pile-shadow));
+  pointer-events: none;
+}
+
+.news-stage::before {
+  left: auto;
+  right: 0.55rem;
+  width: 14rem;
+  top: -1.18rem;
+  transform: scaleX(-1);
+}
+
+.info::before { width: 6rem; top: -0.54rem; }
+.info:nth-child(even)::before {
+  left: auto;
+  right: 0.6rem;
+  width: 7rem;
+  top: -0.63rem;
+  transform: scaleX(-1);
+}
+
+#noel-elf {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  top: 50%;
+  width: min(22rem, 45vw);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#noel-elf > span {
+  position: absolute;
+  inset: 0;
+  background: url("lutin-toc-toc.png") 0 0 / 400% 100% no-repeat;
+  filter: drop-shadow(0 0.2rem 0.3rem var(--snow-shadow));
+  transform-origin: 100% 62%;
+  animation: noel-elf-peek 4s both, noel-elf-gestes 4s step-end both;
+}
+
+@keyframes noel-elf-peek {
+  0%, 100% { opacity: 0; transform: translateX(100%) rotate(9deg); }
+  18%, 34% { opacity: 1; transform: translateX(15%) rotate(-12deg); }
+  44%, 66% { opacity: 1; transform: translateX(17%) rotate(-9deg); }
+  77% { opacity: 1; transform: translateX(27%) rotate(-5deg); }
+}
+
+@keyframes noel-elf-gestes {
+  0%, 71%, 100% { background-position: 0 0; }
+  20%, 34%, 46% { background-position: 33.333333% 0; }
+  28%, 40% { background-position: 66.666667% 0; }
+  56% { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after { display: none; }
+  .noel-guirlande > span { animation: none; opacity: 0; }
+  .noel-traineau { animation: none; transform: translateX(45%); }
+  .noel-traineau::before { animation: none; }
+  #noel-elf > span { animation: none; }
+}

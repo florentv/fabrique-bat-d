@@ -4,11 +4,13 @@
   const C = window.CONFIG;
   const $ = (id) => document.getElementById(id);
   const MIN = 60 * 1000;
+  const ELF_INTERVAL = 30 * MIN;
   const startedAt = Date.now();
   // Paramètres d'aperçu : ?slide=2 (démarrer sur la 2e actu), ?theme=nuit ou ?theme=jour
   const params = new URLSearchParams(location.search);
   const forcedTheme = params.get("theme");
   const forcedStyle = params.get("style");
+  const previewElf = params.get("lutin") === "apercu";
   // Test uniquement : ?horloge=300 simule une tablette en avance de 300 s (négatif = en retard).
   const simulatedSkew = (+params.get("horloge") || 0) * 1000;
 
@@ -21,11 +23,13 @@
     return /^[\w-]{20,}$/.test(v) ? v : "";
   }
   const SHEET_ID = sheetIdFrom(params.get("sheet")) || sheetIdFrom(C.sheet);
+  const elfCacheKey = `noel-elf:${SHEET_ID || "demo"}`;
 
   const state = {
     settings: {},
     news: [],
     newsKey: "",
+    infosKey: null,
     slideIndex: Math.max(0, (+params.get("slide") || 1) - 1),
     slideTimer: null,
     lastSync: null,
@@ -218,18 +222,73 @@
 
   // ---------- En-tête ----------
 
-  // Thème graphique : ?style= dans l'adresse, sinon ligne « style » du classeur config, sinon config.js.
-  // Le thème classique est toujours chargé ; un autre thème s'y superpose et ne redéfinit que ce qui change.
-  // Un nom inconnu ramène au thème classique.
+  // Thème graphique : ?style= dans l'adresse, puis « theme », « style » et config.js.
+  // « noel » ajoute son décor au style habituel ; un nom inconnu sélectionne le classique.
   function applyStyle() {
-    const wanted = normalizeKey(forcedStyle || state.settings.style || C.style || "");
+    const sheetTheme = (state.settings.theme || "").trim();
+    const sheetSnow = normalizeKey(sheetTheme) === "noel";
+    const previewSnow = normalizeKey(forcedStyle || "") === "noel";
+    const snow = previewSnow || sheetSnow;
+    const sheetStyle = sheetSnow ? "" : sheetTheme;
+    const wanted = normalizeKey((previewSnow ? "" : forcedStyle) || sheetStyle || state.settings.style || C.style || "");
     const name = C.styles.includes(wanted) ? wanted : "classique";
-    const link = $("theme-css");
-    const href = name === "classique" ? null : `themes/${name}.css`;
+    setStylesheet($("theme-css"), name === "classique" ? null : `themes/${name}.css`);
+    setStylesheet($("noel-css"), snow ? "themes/decor-noel.css" : null);
+    document.documentElement.dataset.style = name;
+    scheduleElf(snow);
+  }
+
+  let elfTimer = null;
+  let elfHideTimer = null;
+  let elfPreviewShown = false;
+
+  function showElf() {
+    $("noel-elf").hidden = false;
+    clearTimeout(elfHideTimer);
+    elfHideTimer = setTimeout(() => { $("noel-elf").hidden = true; }, 4000);
+  }
+
+  function nextElfTime() {
+    const time = Date.now() + ELF_INTERVAL;
+    saveCache(elfCacheKey, time);
+    return time;
+  }
+
+  function scheduleElf(snow) {
+    if (!snow) {
+      clearTimeout(elfTimer);
+      clearTimeout(elfHideTimer);
+      elfTimer = null;
+      $("noel-elf").hidden = true;
+      return;
+    }
+    if (previewElf) {
+      if (!elfPreviewShown) {
+        elfPreviewShown = true;
+        showElf();
+      }
+      return;
+    }
+    if (elfTimer !== null) return;
+
+    const savedTime = readCache(elfCacheKey)?.value;
+    const target = Number.isFinite(savedTime) && savedTime <= Date.now() + ELF_INTERVAL
+      ? savedTime : nextElfTime();
+    elfTimer = setTimeout(() => {
+      elfTimer = null;
+      const saved = readCache(elfCacheKey)?.value;
+      if (!saved || saved <= Date.now()) {
+        nextElfTime();
+        showElf();
+      }
+      scheduleElf(true);
+    }, Math.max(0, target - Date.now()));
+  }
+
+  function setStylesheet(link, href) {
     if (link.getAttribute("href") !== href) {
       if (href) link.setAttribute("href", href); else link.removeAttribute("href");
     }
-    document.documentElement.dataset.style = name;
   }
 
   // Gestes tactiles (zoom, défilement) : désactivés par défaut, l'écran étant en libre accès.
@@ -252,9 +311,11 @@
     const name = s.nom_residence || "Résidence";
     // « La Fabrique - Bâtiment D » : chaque partie dans son span, pour que les thèmes puissent les distinguer.
     const [main, sub] = name.split(/\s+[-–—]\s+/, 2);
+    const brandMain = escapeHtml(sub ? main : name).replace(/^La(?=\s+Fabrique\b)/i,
+      (article) => `<span class="brand-article">${article}</span>`);
     $("residence-name").innerHTML = sub
-      ? `<span class="brand-main">${escapeHtml(main)}</span><span class="brand-sep"> - </span><span class="brand-sub">${escapeHtml(sub)}</span>`
-      : escapeHtml(name);
+      ? `<span class="brand-main">${brandMain}</span><span class="brand-sep"> - </span><span class="brand-sub">${escapeHtml(sub)}</span>`
+      : brandMain;
     $("residence-address").textContent = s.adresse || "";
     $("footer-note").textContent = s.message_pied || "";
     document.title = `${name} — Affichage`;
@@ -434,15 +495,19 @@
         </article>`;
     }).join("");
 
-    document.fonts.ready.then(() => [...stage.children].forEach(fitSlide));
+    document.fonts.ready.then(fitSlides);
     state.slideIndex = Math.min(state.slideIndex, state.news.length - 1);
     showSlide(state.slideIndex);
   }
 
   // Réduit progressivement le texte d'une actu trop longue pour qu'elle tienne entière.
-  function fitSlide(slide) {
-    const body = slide.querySelector(".slide-body");
-    const parts = [...slide.querySelectorAll(".slide-title, .slide-text")];
+  function fitSlides() {
+    $("news-stage").querySelectorAll(".slide-body").forEach(fitSlide);
+  }
+
+  function fitSlide(body) {
+    const parts = [...body.querySelectorAll(".slide-title, .slide-text")];
+    parts.forEach((el) => { el.style.fontSize = ""; });
     const base = parts.map((el) => parseFloat(getComputedStyle(el).fontSize));
     for (let scale = 1; scale > 0.55 && body.scrollHeight > body.clientHeight + 1; scale -= 0.05) {
       parts.forEach((el, i) => { el.style.fontSize = `${base[i] * scale}px`; });
@@ -481,7 +546,7 @@
   // ---------- Infos pratiques ----------
 
   function renderInfos(rows) {
-    $("infos-grid").innerHTML = rows
+    const cards = rows
       .filter((r) => r.titre || r.detail)
       .map((r) => {
         const icon = INFO_ICONS[normalizeKey(r.icone || "")] || INFO_ICONS.info;
@@ -494,10 +559,17 @@
             </div>
           </li>`;
       }).join("");
+    if (cards === state.infosKey) return;
+    state.infosKey = cards;
+    $("infos-grid").innerHTML = cards + `
+      <li class="noel-village" hidden aria-hidden="true">
+        <div class="noel-village-scene"><div class="noel-traineau"></div></div>
+      </li>`;
   }
 
   // ---------- Démarrage ----------
 
+  if ("ResizeObserver" in window) new ResizeObserver(fitSlides).observe($("news-stage"));
   applyStyle();
   tickClock();
   setInterval(tickClock, 1000);

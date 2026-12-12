@@ -2,7 +2,11 @@
 // Stratégie « réseau d'abord » : les mises à jour du site sont prises en compte immédiatement.
 const CACHE = "affichage-v3";
 const SHELL = [
-  "./", "index.html", "style.css", "themes/classique.css", "config.js", "icons.js", "app.js",
+  "./", "index.html", "style.css", "themes/classique.css", "themes/decor-noel.css", "config.js", "icons.js", "app.js",
+  "themes/amas-neige.png", "themes/flocons.png", "themes/village-fond.png", "themes/attelage-galop.png",
+  "themes/bonnet-noel.png", "themes/lutin-toc-toc.png",
+  "themes/guirlande-noel-halos.png", "themes/flocons-filigrane.png",
+  "themes/guirlande-eclats.png",
   "fonts/atkinson-400.woff2", "fonts/atkinson-700.woff2", "fonts/fraunces.woff2",
 ];
 

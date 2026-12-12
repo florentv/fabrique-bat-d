@@ -14,7 +14,7 @@ Open-Meteo ─────météo────▶
 | Fichier | Rôle |
 |---|---|
 | `index.html`, `style.css`, `app.js`, `icons.js` | Le site (`style.css` : mise en page commune à tous les thèmes) |
-| `themes/` | Thèmes graphiques : `classique.css` (base, toujours chargée), `moderne.css` (par défaut), `_modele.css` (point de départ pour un nouveau thème) |
+| `themes/` | Thèmes graphiques `classique.css` (base) et `moderne.css` (par défaut), modèle `_modele.css` et décor `decor-noel.css` |
 | `config.js` | Réglages par défaut : Google Sheet, coordonnées météo, thème, horaires du thème nuit |
 | `installation.html`, `installation.js` | Page d'installation pour un nouvel immeuble : vérification du Sheet, adresse et QR code de la tablette |
 | `vendor/qrcode.js` | Générateur de QR codes (qrcode-generator 1.4.4, licence MIT) |
@@ -52,10 +52,13 @@ Le thème **classique** est toujours chargé. Un autre thème s'y superpose et n
 | Où | Comment | Usage |
 |---|---|---|
 | Adresse | `?style=<nom>` (combinable avec `&theme=nuit`) | Tester sans rien modifier |
-| Onglet `config` | ligne `style` \| `<nom>` | Changer le thème de la tablette, sans `git push` |
+| Onglet `config` | ligne `theme` \| `<nom>` | Choisir le thème affiché ou activer le décor `noel` |
+| Onglet `config` | ligne `style` \| `<nom>` | Choisir le style habituel |
 | `config.js` | `style: "<nom>"` | Thème par défaut |
 
-Un nom inconnu, ou absent de la liste `styles`, ramène au thème classique.
+Un nom de thème inconnu affiche le style `classique`. Si la ligne `theme` est vide ou absente, le site utilise `style`.
+
+Pour afficher le décor de Noël par-dessus la mise en page habituelle, ajouter une ligne dans l’onglet `config`, avec `theme` dans la colonne `cle` et `noel` dans la colonne `valeur`. Le décor garde sa palette vert sapin de jour comme de nuit. Les flocons tombent, la neige s’accumule sur les cartes et, toutes les 30 minutes, un lutin passe la tête par la droite, frappe deux petits coups et fait un clin d’œil. Pour retirer le décor, vider cette valeur ou supprimer la ligne. Le site relit le Sheet toutes les 5 minutes. En local, `?style=noel` affiche le décor et `?style=noel&lutin=apercu` montre le lutin immédiatement.
 
 Pour les thèmes qui en ont besoin, la page fournit quelques éléments masqués par défaut dans `style.css` : le nom de la résidence découpé autour du tiret (`.brand-main`, `.brand-sep`, `.brand-sub`), les segments de progression des actus (`.news-steps`), et la mention « min » dans les prévisions (`.weather-day-min`).
 
