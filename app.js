@@ -467,7 +467,7 @@
     if (!state.news.length) {
       stage.innerHTML = `<div class="slide card news-empty active">Aucune actualité pour le moment.</div>`;
       $("news-counter").textContent = "";
-      $("news-progress-bar").style.width = "0";
+      $("news-progress-bar").style.transform = "scaleX(0)";
       $("news-steps").innerHTML = "";
       return;
     }
@@ -530,12 +530,12 @@
     });
     const bar = $("news-progress-bar");
     bar.style.transition = "none";
-    bar.style.width = "0";
+    bar.style.transform = "scaleX(0)";
     if (state.news.length < 2) return;
 
     void bar.offsetWidth; // relance l'animation
-    bar.style.transition = `width ${seconds}s linear`;
-    bar.style.width = "100%";
+    bar.style.transition = `transform ${seconds}s linear`;
+    bar.style.transform = "scaleX(1)";
 
     state.slideTimer = setTimeout(() => {
       state.slideIndex = (i + 1) % state.news.length;
@@ -544,6 +544,13 @@
   }
 
   // ---------- Infos pratiques ----------
+
+  const sleighObserver = typeof IntersectionObserver === "function"
+    ? new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        target.classList.toggle("noel-traineau-visible", isIntersecting);
+      });
+    }) : null;
 
   function renderInfos(rows) {
     const cards = rows
@@ -561,10 +568,15 @@
       }).join("");
     if (cards === state.infosKey) return;
     state.infosKey = cards;
-    $("infos-grid").innerHTML = cards + `
+    const grid = $("infos-grid");
+    sleighObserver?.disconnect();
+    grid.innerHTML = cards + `
       <li class="noel-village" hidden aria-hidden="true">
         <div class="noel-village-scene"><div class="noel-traineau"></div></div>
       </li>`;
+    const sleigh = grid.querySelector(".noel-traineau");
+    if (sleighObserver) sleighObserver.observe(sleigh);
+    else sleigh.classList.add("noel-traineau-visible");
   }
 
   // ---------- Démarrage ----------

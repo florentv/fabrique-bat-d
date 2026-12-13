@@ -249,8 +249,9 @@ body { transition: background 1s ease, color 1s ease; }
 }
 .news-progress-bar {
   height: 100%;
-  width: 0;
   background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
 }
 
 /* ---------- Infos pratiques ---------- */

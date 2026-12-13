@@ -144,12 +144,13 @@
   content: "";
   display: block;
   height: 100%;
-  width: 0;
   background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
 }
-.news-steps span.done::after { width: 100%; }
+.news-steps span.done::after { transform: scaleX(1); }
 .news-steps span.active::after { animation: step-fill var(--slide-duration, 12s) linear forwards; }
-@keyframes step-fill { from { width: 0; } to { width: 100%; } }
+@keyframes step-fill { to { transform: scaleX(1); } }
 
 /* ---------- Infos pratiques ---------- */
 .infos-grid { gap: 0.8rem; }
