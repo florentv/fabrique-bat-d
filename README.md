@@ -123,6 +123,8 @@ La page reste ouverte en permanence et relit ses sources en arrière-plan, sans 
 | Code du site (après un `git push`) | au rechargement complet de la page, chaque nuit à 3 h | `reloadHour` |
 | Heure et date | à la minute | — |
 
+Pour recharger la page à distance, ajouter `recharger` dans la colonne `cle` de l’onglet `config` et augmenter le nombre entier dans la colonne `valeur` à chaque demande, par exemple de `1` à `2`. Chaque écran déjà ouvert prend en compte la demande une seule fois, à la prochaine lecture du Sheet. Après publication de cette fonction, le premier rechargement de la tablette peut être le rechargement automatique de 3 h.
+
 **Heure exacte** : l'horloge de la tablette peut dériver, et ses réglages ne sont pas accessibles. À chaque lecture des Google Sheets, le site compare l'heure de la tablette à celle du serveur Google (en-tête `Date` de la réponse) et corrige l'affichage, à la seconde près. L'écart est mémorisé pour rester valable hors ligne. Le thème nuit, le rechargement de 3 h et les dates des actus utilisent aussi cette heure corrigée. Les heures et les dates sont calculées dans le fuseau `timeZone` de `config.js` (Europe/Paris), quel que soit le fuseau réglé sur la tablette (celle du hall est en UTC). Pour tester : `?horloge=300` simule une tablette en avance de 5 minutes.
 
 Une modification dans un Google Sheet apparaît donc sur l'écran en 5 minutes au plus. Chaque lecture contourne les caches, pour ne jamais récupérer une ancienne version.

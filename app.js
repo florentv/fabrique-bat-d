@@ -24,6 +24,7 @@
   }
   const SHEET_ID = sheetIdFrom(params.get("sheet")) || sheetIdFrom(C.sheet);
   const elfCacheKey = `noel-elf:${SHEET_ID || "demo"}`;
+  const reloadRequestKey = `recharger:${SHEET_ID || "demo"}`;
 
   const state = {
     settings: {},
@@ -203,6 +204,21 @@
     return isNaN(v) ? fallback : v;
   }
 
+  function reloadIfRequested(value) {
+    const number = Number(value);
+    const request = Number.isSafeInteger(number) && number > 0 ? number : 0;
+
+    try {
+      const last = sessionStorage.getItem(reloadRequestKey);
+      if (last !== null && request <= Number(last)) return;
+      // La première lecture sert de référence. Les suivantes sont mémorisées avant de recharger.
+      sessionStorage.setItem(reloadRequestKey, String(request));
+      if (last !== null) location.reload();
+    } catch (e) {
+      // La commande est ignorée si le navigateur ne peut pas la mémoriser.
+    }
+  }
+
   async function refreshData() {
     const [settings, actus, infos] = await Promise.all(
       ["config", "actus", "infos"].map(loadSheet));
@@ -210,6 +226,7 @@
 
     state.settings = Object.fromEntries(
       settings.rows.map((r) => [normalizeKey(r.cle || ""), r.valeur || ""]));
+    if (settings.fresh) reloadIfRequested(state.settings.recharger);
     renderSettings();
     setNews(actus.rows);
     renderInfos(infos.rows);
