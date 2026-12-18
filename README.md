@@ -60,6 +60,8 @@ Un nom de thème inconnu affiche le style `classique`. Si la ligne `theme` est v
 
 Pour afficher le décor de Noël par-dessus la mise en page habituelle, ajouter une ligne dans l’onglet `config`, avec `theme` dans la colonne `cle` et `noel` dans la colonne `valeur`. Le décor garde sa palette vert sapin de jour comme de nuit. Les flocons tombent, la neige s’accumule sur les cartes et, toutes les 30 minutes, un lutin passe la tête par la droite, frappe deux petits coups et fait un clin d’œil. Pour retirer le décor, vider cette valeur ou supprimer la ligne. Le site relit le Sheet toutes les 5 minutes. En local, `?style=noel` affiche le décor et `?style=noel&lutin=apercu` montre le lutin immédiatement.
 
+La ligne facultative `lutin_minutes` fixe l’intervalle entre deux apparitions du lutin. Indiquer un nombre entier positif en minutes dans la colonne `valeur`. Le nouveau compte à rebours commence dès la prochaine lecture du tableur. Une valeur vide ou invalide rétablit l’intervalle de 30 minutes.
+
 Pour les thèmes qui en ont besoin, la page fournit quelques éléments masqués par défaut dans `style.css` : le nom de la résidence découpé autour du tiret (`.brand-main`, `.brand-sep`, `.brand-sub`), les segments de progression des actus (`.news-steps`), et la mention « min » dans les prévisions (`.weather-day-min`).
 
 ## 2. Google Sheet

@@ -4,7 +4,7 @@
   const C = window.CONFIG;
   const $ = (id) => document.getElementById(id);
   const MIN = 60 * 1000;
-  const ELF_INTERVAL = 30 * MIN;
+  const DEFAULT_ELF_INTERVAL = 30 * MIN;
   const startedAt = Date.now();
   // Paramètres d'aperçu : ?slide=2 (démarrer sur la 2e actu), ?theme=nuit ou ?theme=jour
   const params = new URLSearchParams(location.search);
@@ -252,10 +252,11 @@
     setStylesheet($("theme-css"), name === "classique" ? null : `themes/${name}.css`);
     setStylesheet($("noel-css"), snow ? "themes/decor-noel.css" : null);
     document.documentElement.dataset.style = name;
-    scheduleElf(snow);
+    return snow;
   }
 
   let elfTimer = null;
+  let elfInterval = null;
   let elfHideTimer = null;
   let elfPreviewShown = false;
 
@@ -265,13 +266,19 @@
     elfHideTimer = setTimeout(() => { $("noel-elf").hidden = true; }, 4000);
   }
 
-  function nextElfTime() {
-    const time = Date.now() + ELF_INTERVAL;
-    saveCache(elfCacheKey, time);
+  function savedElfTime(interval) {
+    const saved = readCache(elfCacheKey)?.value;
+    if (interval === DEFAULT_ELF_INTERVAL && Number.isFinite(saved)) return saved;
+    return saved?.interval === interval ? saved.time : null;
+  }
+
+  function nextElfTime(interval) {
+    const time = Date.now() + interval;
+    saveCache(elfCacheKey, { interval, time });
     return time;
   }
 
-  function scheduleElf(snow) {
+  function scheduleElf(snow, interval = DEFAULT_ELF_INTERVAL) {
     if (!snow) {
       clearTimeout(elfTimer);
       clearTimeout(elfHideTimer);
@@ -286,19 +293,21 @@
       }
       return;
     }
-    if (elfTimer !== null) return;
+    if (elfTimer !== null && elfInterval === interval) return;
+    clearTimeout(elfTimer);
+    elfInterval = interval;
 
-    const savedTime = readCache(elfCacheKey)?.value;
-    const target = Number.isFinite(savedTime) && savedTime <= Date.now() + ELF_INTERVAL
-      ? savedTime : nextElfTime();
+    const savedTime = savedElfTime(interval);
+    const target = Number.isFinite(savedTime) && savedTime <= Date.now() + interval
+      ? savedTime : nextElfTime(interval);
     elfTimer = setTimeout(() => {
       elfTimer = null;
-      const saved = readCache(elfCacheKey)?.value;
-      if (!saved || saved <= Date.now()) {
-        nextElfTime();
+      const saved = savedElfTime(interval);
+      if (!Number.isFinite(saved) || saved <= Date.now()) {
+        nextElfTime(interval);
         showElf();
       }
-      scheduleElf(true);
+      scheduleElf(true, interval);
     }, Math.max(0, target - Date.now()));
   }
 
@@ -323,7 +332,11 @@
 
   function renderSettings() {
     const s = state.settings;
-    applyStyle();
+    const snow = applyStyle();
+    const minutes = Number(s.lutin_minutes);
+    const interval = Number.isSafeInteger(minutes) && minutes > 0 && minutes * MIN <= 2147483647
+      ? minutes * MIN : DEFAULT_ELF_INTERVAL;
+    scheduleElf(snow, interval);
     applyGestures();
     const name = s.nom_residence || "Résidence";
     // « La Fabrique - Bâtiment D » : chaque partie dans son span, pour que les thèmes puissent les distinguer.
@@ -599,7 +612,7 @@
   // ---------- Démarrage ----------
 
   if ("ResizeObserver" in window) new ResizeObserver(fitSlides).observe($("news-stage"));
-  applyStyle();
+  if (applyStyle() && previewElf) scheduleElf(true);
   tickClock();
   setInterval(tickClock, 1000);
   // La météo attend le 1er chargement du Sheet, qui peut préciser la position de l'immeuble.
