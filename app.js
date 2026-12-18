@@ -179,12 +179,29 @@
       : `data/${name}.csv`;
   }
 
+  let configTabId;
+
+  async function fetchConfig() {
+    const sheetUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}`;
+    if (!configTabId) {
+      const html = await fetchText(`${sheetUrl}/htmlview`);
+      const tab = html.match(/items\.push\(\{name:\s*"config",\s*pageUrl:\s*"[^"\n]*",\s*gid:\s*"(\d+)"/);
+      if (!tab) throw new Error("Onglet « config » introuvable");
+      configTabId = tab[1];
+    }
+    // L’export gviz écarte les textes quand il déduit un type numérique pour « valeur ».
+    return fetchText(`${sheetUrl}/export?format=csv&gid=${configTabId}`);
+  }
+
   async function loadSheet(name) {
     const cacheKey = `sheet:${SHEET_ID || "demo"}:${name}`;
+    const directConfig = name === "config" && SHEET_ID;
     try {
-      const rows = csvToObjects(await fetchText(tabUrl(name)));
-      const missing = REQUIRED_COLUMNS[name].filter((c) => !rows.columns.includes(c));
+      const text = directConfig ? await fetchConfig() : await fetchText(tabUrl(name));
+      const rows = csvToObjects(text);
+      const missing = REQUIRED_COLUMNS[name].filter((c) => !rows.columns?.includes(c));
       if (missing.length) {
+        if (directConfig) configTabId = undefined;
         const problem = `Onglet « ${name} » introuvable ou incomplet (colonnes manquantes : ${missing.join(", ")})`;
         const cached = readCache(cacheKey);
         return { rows: cached ? cached.value : [], fresh: false, problem };
@@ -192,6 +209,7 @@
       saveCache(cacheKey, rows);
       return { rows, fresh: true };
     } catch (err) {
+      if (directConfig) configTabId = undefined;
       console.warn("Lecture impossible, utilisation du cache :", err);
       const cached = readCache(cacheKey);
       return { rows: cached ? cached.value : [], fresh: false };
